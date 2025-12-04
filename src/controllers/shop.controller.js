@@ -3,6 +3,7 @@ import Shop from "../models/Shop.js";
 import { ok, fail } from "../helpers/response.js";
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
+import { sendShopCreatedEmail } from "../services/emailVerification.js";
 
 // Normalize image from body
 function normalizeImageFromBody(body) {
@@ -49,7 +50,24 @@ export const createShop = async (req, res, next) => {
     };
 
     const shop = await Shop.create(payload);
-    return res.status(201).json({ data: shop, message: "Created" });
+    console.log("req", req.user);
+    // fire-and-forget email, do not block the response on failure
+    if (req.user && req.user.email) {
+      sendShopCreatedEmail({
+        to: req.user.email,
+        name: req.user.name || req.user.fullName || "",
+        shopName: shop.name,
+        shopId: shop._id.toString(),
+      }).catch((err) => {
+        console.error("Failed to send shop created email:", err);
+      });
+    }
+
+    return res.status(201).json({
+      data: shop,
+      message: "Created",
+      shopUrl: `${process.env.FRONTEND_URL}/shop/${shop._id}`,
+    });
   } catch (e) {
     next(e);
   }
@@ -74,7 +92,6 @@ export const myShops = async (req, res, next) => {
     }
 
     const skipCount = (page - 1) * limit;
-    console.log("test1");
     // Get items with pagination
     const items = await Shop.aggregate([
       {
@@ -111,7 +128,6 @@ export const myShops = async (req, res, next) => {
         },
       },
     ]);
-    console.log("test2");
 
     // Get total count for pagination
     const totalResult = await Shop.aggregate([
@@ -122,7 +138,6 @@ export const myShops = async (req, res, next) => {
     ]);
 
     const total = totalResult.length > 0 ? totalResult[0].total : 0;
-    console.log("items", items);
     return ok(
       res,
       { items, page: Number(page), limit: Number(limit), total },

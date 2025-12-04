@@ -53,7 +53,7 @@ const PORT = process.env.PORT || 4000;
 connectDB()
   .then(() => {
     app.listen(PORT, "0.0.0.0", () =>
-      console.log(`✓ Server running on http://10.5.50.243:${PORT}`)
+      console.log(`✓ Server running on http://192.168.1.3:${PORT}`)
     );
   })
   .catch((e) => {

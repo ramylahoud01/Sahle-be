@@ -12,7 +12,6 @@ async function seedAdmin() {
 
   let admin = await User.findOne({ email }).select("_id");
   if (admin) {
-    console.log("Admin already exists:", email);
     process.exit(0);
   }
 
@@ -22,10 +21,9 @@ async function seedAdmin() {
     email,
     password: hash,
     roles: ["admin"],
-    isActive: true
+    isActive: true,
   });
 
-  console.log("Admin created:", { email, password });
   process.exit(0);
 }
 

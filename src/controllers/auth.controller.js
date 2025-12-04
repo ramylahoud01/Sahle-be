@@ -113,7 +113,6 @@ export const register = async (req, res, next) => {
 export const login = async (req, res, next) => {
   try {
     const { email, phone, password } = req.body;
-    console.log("test");
     const user = await User.findOne(email ? { email } : { phone }).select(
       "+password"
     );
@@ -162,13 +161,20 @@ export const login = async (req, res, next) => {
     const access = signAccessToken({
       sub: user._id.toString(),
       roles: user.roles,
+      email: user.email,
     });
     const refresh = signRefreshToken({ sub: user._id.toString() });
 
     return ok(
       res,
       {
-        user: { id: user._id, name: user.name, roles: user.roles },
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          roles: user.roles,
+        },
         access,
         refresh,
       },
