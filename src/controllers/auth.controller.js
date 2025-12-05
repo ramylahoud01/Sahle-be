@@ -283,9 +283,9 @@ export const me = async (req, res, next) => {
 
 export const verifyCode = async (req, res, next) => {
   try {
+    console.log("hahahahaahh");
     const { pendingId, code } = req.body;
     if (!pendingId || !code) return fail(res, "Missing parameters", 400);
-
     const pending = await PendingSignup.findById(pendingId);
     if (!pending) return fail(res, "Verification expired or not found", 400);
 
