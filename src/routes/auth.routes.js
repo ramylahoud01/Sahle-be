@@ -14,6 +14,7 @@ import {
   oauthLogin,
   resendCode,
   verifyCode,
+  refreshTokens,
 } from "../controllers/auth.controller.js";
 import { auth } from "../Middleware/auth.js";
 
@@ -37,5 +38,6 @@ router.post(
 router.get("/me", auth, me);
 router.post("/verify-code", verifyCode);
 router.post("/resend-code", resendCode);
+router.post("/refresh", refreshTokens);
 
 export default router;

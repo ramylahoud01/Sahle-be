@@ -3,7 +3,11 @@ import bcrypt from "bcrypt";
 import dayjs from "dayjs";
 import User from "../models/User.js";
 import { ok, fail } from "../helpers/response.js";
-import { signAccessToken, signRefreshToken } from "../helpers/jwt.js";
+import {
+  signAccessToken,
+  signRefreshToken,
+  verifyRefreshToken,
+} from "../helpers/jwt.js";
 import { verifyOAuth } from "../helpers/oauth.js";
 import { sendCodeEmail } from "../services/emailVerification.js";
 import PendingSignup from "../models/PendingSignup.js";
@@ -380,6 +384,57 @@ export const resendCode = async (req, res, next) => {
       "Code resent"
     );
   } catch (e) {
+    next(e);
+  }
+};
+
+export const refreshTokens = async (req, res, next) => {
+  try {
+    const { refresh } = req.body;
+
+    if (!refresh) {
+      return fail(res, "Missing refresh token", 401);
+    }
+
+    let payload;
+    try {
+      payload = verifyRefreshToken(refresh);
+      // payload.sub = userId
+    } catch (err) {
+      console.error("refreshTokens verify error:", err?.message);
+      return fail(res, "Invalid or expired refresh token", 401);
+    }
+
+    const userId = payload.sub;
+    if (!userId) {
+      return fail(res, "Invalid token payload", 401);
+    }
+
+    const user = await User.findById(userId);
+    if (!user || !user.isActive) {
+      return fail(res, "User not found or inactive", 401);
+    }
+
+    const access = signAccessToken({
+      sub: user._id.toString(),
+      roles: user.roles,
+      email: user.email,
+    });
+
+    const newRefresh = signRefreshToken({
+      sub: user._id.toString(),
+    });
+
+    return ok(
+      res,
+      {
+        access,
+        refresh: newRefresh,
+      },
+      "Tokens refreshed"
+    );
+  } catch (e) {
+    console.error("refreshTokens error:", e);
     next(e);
   }
 };
